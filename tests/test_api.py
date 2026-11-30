@@ -8,7 +8,7 @@ client=TestClient(app)
 
 def test_openapi_document_exposes_business_domains():
     routes=client.get('/openapi.json').json()['paths']
-    assert {'/api/v1/surplus_descriptor', '/api/v1/receiver_register', '/api/v1/catchment_recall', '/api/v1/handover_clearance', '/api/v1/box_yield', '/api/v1/donation_account'}<=routes.keys()
+    assert {'/api/v1/surplus_descriptor', '/api/v1/receiver_register', '/api/v1/catchment_recall', '/api/v1/handover_clearance', '/api/v1/dispatch_quota', '/api/v1/box_yield', '/api/v1/donation_account'}<=routes.keys()
     assert client.get('/docs').status_code==200
 
 
@@ -38,3 +38,30 @@ def test_evaluate_keeps_empty_truth_count():
     assert response.status_code==200
     assert response.json()['cases']==3
     assert response.json()['empty_truth']==1
+
+
+def test_quota_endpoint_gates_within_capacity():
+    payload={**case_records()[0]['request'],'criteria':{**case_records()[0]['request']['criteria'],'clearance_quota':2}}
+    response=client.post('/api/v1/dispatch_quota',json=payload)
+    assert response.status_code==200
+    body=response.json()
+    assert body['enabled'] is True
+    assert len(body['admitted'])==2
+    assert {row['id'] for row in body['refused']}=={'D-32','D-41'}
+    assert all(row['reason']=='核验名额已满' for row in body['refused'])
+    assert body['ledger_after']['used']==2
+
+
+def test_search_receipt_includes_quota_and_excludes_refused():
+    payload={**case_records()[0]['request'],'criteria':{**case_records()[0]['request']['criteria'],'clearance_quota':1}}
+    body=client.post('/api/v1/search',json=payload).json()
+    assert body['quota']['capacity']==1
+    quota_refused={row['id'] for row in body['quota']['refused']}
+    result_ids={row['id'] for row in body['results']}
+    assert result_ids.isdisjoint(quota_refused)
+    assert body['audit']['counts']['quota_refused']==3
+
+
+def test_quota_field_is_optional_in_schema():
+    fields={entry['name']:entry for entry in client.get('/api/v1/schema').json()['fields']}
+    assert fields['clearance_quota']['type']=='int'

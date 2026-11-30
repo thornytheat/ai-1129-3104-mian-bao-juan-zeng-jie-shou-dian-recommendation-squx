@@ -22,7 +22,7 @@ def setup():
             search.add_argument('case',nargs='?',default='primary')
         else:
             search.add_argument('request')
-        search.add_argument('--stage',choices=['request','snapshot','recall','eligibility','ranking','audit'],default='audit')
+        search.add_argument('--stage',choices=['request','snapshot','recall','eligibility','quota','ranking','audit'],default='audit')
         search.add_argument('--ledger')
         search.set_defaults(action=action)
     return app

@@ -42,7 +42,8 @@ def rejection_summary(batch):
 def compatible_ids(batch):
     return tuple(allocation.key for allocation in batch.admitted)
 
-REVIEW_DIMENSIONS = {'接收安全': ['品类接收范围不全', '过敏原接收限制', '剩余保质时间不足'], '运送交接': ['收货窗口不足', '不足一整箱']}
+REVIEW_DIMENSIONS = {'接收安全': ['品类接收范围不全', '过敏原接收限制', '剩余保质时间不足'], '运送交接': ['收货窗口不足', '不足一整箱'],
+ '名额调度': ['核验名额已满']}
 
 
 def review_matrix(batch):

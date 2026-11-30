@@ -12,7 +12,7 @@ from .receiver_register.service import snapshot,snapshot_receipt
 
 app=FastAPI(title=TITLE,summary=SCENARIO,redoc_url=None)
 router=APIRouter(prefix='/api/v1')
-Stage=Enum('Stage',[(name.upper(),name) for name in ('request','snapshot','recall','eligibility','ranking','audit')],type=str)
+Stage=Enum('Stage',[(name.upper(),name) for name in ('request','snapshot','recall','eligibility','quota','ranking','audit')],type=str)
 Payload=Annotated[dict,Body(description=f'{FORM}，字段由查询表单提供')]
 
 
@@ -57,7 +57,7 @@ def handler(stage,operation_name):
     return endpoint
 
 
-for operation,step in (('surplus_descriptor', 'request'), ('receiver_register', 'snapshot'), ('catchment_recall', 'recall'), ('handover_clearance', 'eligibility'), ('box_yield', 'ranking'), ('donation_account', 'audit'), ('search', 'audit')):
+for operation,step in (('surplus_descriptor', 'request'), ('receiver_register', 'snapshot'), ('catchment_recall', 'recall'), ('handover_clearance', 'eligibility'), ('dispatch_quota', 'quota'), ('box_yield', 'ranking'), ('donation_account', 'audit'), ('search', 'audit')):
     router.add_api_route('/'+operation,handler(Stage(step),operation),methods=['POST'],summary=f'{FORM} · {operation}')
 
 

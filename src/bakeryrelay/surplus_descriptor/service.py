@@ -6,8 +6,10 @@ FIELD_RULES={'goods': ('tags', '面包种类'),
  'ready': ('int', '取货分钟'),
  'expiry': ('int', '保质截止分钟'),
  'boxes': ('int', '箱数'),
- 'units': ('int', '每箱份数')}
-BUSINESS_LIMITS={'ready': (0, 1439), 'expiry': (1, 2880), 'boxes': (1, 3000), 'units': (1, 96)}
+ 'units': ('int', '每箱份数'),
+ 'clearance_quota': ('int', '核验名额')}
+BUSINESS_LIMITS={'ready': (0, 1439), 'expiry': (1, 2880), 'boxes': (1, 3000), 'units': (1, 96),
+ 'clearance_quota': (1, 30)}
 
 
 def limit_top_k(value):
@@ -39,6 +41,8 @@ def verify_attributes(form,issues):
         issues.setdefault(key,'未知业务条件')
     for key,(kind,name) in FIELD_RULES.items():
         if key not in form:
+            if key=='clearance_quota':
+                continue
             issues[key]='缺少'+name
             continue
         result=attempt(lambda value:typed(value,kind),form[key],key,issues)

@@ -25,6 +25,7 @@ docker compose exec -T app python -m bakeryrelay.cli evaluate --cutoff 5
 - 使用 `GET /api/v1/cases` 获取完整查询样例。将 `request` 对象发送到搜索接口，可修改业务条件进行复盘。
 - 若需使用新台账，将文件挂载到容器并执行 `python -m bakeryrelay.cli inspect 请求.json --ledger 台账.json`。
 - `results` 是放行且位于截位内的候选。`alternatives` 保留同一排序中的截位外项。`rejections` 带裁决理由和证据。
+- 在 `criteria.clearance_quota` 填写批单核验名额（1–30，可选）后，先过收货硬约束，再按名额放行；名额用尽的站点记为 `核验名额已满`，同批单重试不重复占用已核站点名额。名额不足时用背包兼顾匹配程度与可送箱数，详见 [核验名额说明](docs/SPEC.md#核验名额与派送放行)。
 - [字段及计算](docs/SPEC.md) · [模块与边界测试](docs/DEPTH.md)
 
 | 业务模块 | 查询入口 |
@@ -33,5 +34,6 @@ docker compose exec -T app python -m bakeryrelay.cli evaluate --cutoff 5
 | `receiver_register` | `/api/v1/receiver_register` |
 | `catchment_recall` | `/api/v1/catchment_recall` |
 | `handover_clearance` | `/api/v1/handover_clearance` |
+| `dispatch_quota` | `/api/v1/dispatch_quota` |
 | `box_yield` | `/api/v1/box_yield` |
 | `donation_account` | `/api/v1/donation_account` |

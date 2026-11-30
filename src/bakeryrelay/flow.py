@@ -4,6 +4,7 @@ from .surplus_descriptor.service import parse,describe_request
 from .receiver_register.service import snapshot,snapshot_receipt
 from .catchment_recall.service import retrieve
 from .handover_clearance.service import assess,review_matrix
+from .dispatch_quota.service import gate,quota_receipt
 from .box_yield.service import select,shortlist_tradeoffs,text_baseline
 from .donation_account.service import trace,evaluate_results
 from .settings import case_records,source_records
@@ -15,14 +16,17 @@ class ReplaySession:
     view: object
     recall: object
     eligibility: object
+    quota: object | None
     selection: object
 
     def receipt(self):
         delivery=self.selection.as_receipt()
-        delivery.update(audit=trace(self.request,self.view,self.recall,self.eligibility,self.selection),
+        delivery.update(audit=trace(self.request,self.view,self.recall,self.eligibility,self.selection,self.quota),
                         rejections=[row.as_receipt() for row in self.eligibility.rejected],
                         review_by_dimension=review_matrix(self.eligibility),tradeoffs=shortlist_tradeoffs(self.selection),
                         baseline=text_baseline(self.eligibility,self.recall,self.request.top_k))
+        if self.quota is not None:
+            delivery['quota']=quota_receipt(self.quota)
         return delivery
 
     def stage(self, label):
@@ -35,6 +39,12 @@ class ReplaySession:
                 return self.recall.as_receipt()
             case 'eligibility':
                 return self.eligibility.as_receipt()
+            case 'quota':
+                if self.quota is None:
+                    return {'enabled': False}
+                receipt=quota_receipt(self.quota)
+                receipt['enabled']=True
+                return receipt
             case 'ranking':
                 return self.selection.as_receipt()
             case 'audit':
@@ -42,13 +52,21 @@ class ReplaySession:
         raise KeyError(label)
 
 
-def run_search(document,history):
+def run_search(document,history,ledgers=()):
     query=parse(document)
     at=snapshot(history,query.as_of)
     suggested=retrieve(query,at)
     checked=assess(query,at,suggested)
+    if 'clearance_quota' in query.surplus_lot:
+        review=gate(checked,query,ledgers)
+        admitted=tuple(next(decision for decision in checked.admitted if decision.key==row.key)
+                       for row in review.admitted)
+        checked=type(checked)(admitted,checked.rejected)
+        quota=review
+    else:
+        quota=None
     ruling=select(query,checked)
-    return ReplaySession(query,at,suggested,checked,ruling)
+    return ReplaySession(query,at,suggested,checked,quota,ruling)
 
 
 def replay(documents,events,cutoff=5):

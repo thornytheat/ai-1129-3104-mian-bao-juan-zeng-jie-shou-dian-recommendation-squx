@@ -12,6 +12,7 @@
 | M4 | handover_clearance | 业务硬约束与裁决理由 | `src/bakeryrelay/handover_clearance/rules.py` | `tests/test_handover_clearance.py` |
 | M5 | box_yield | 业务价值重排和结果摘要 | `src/bakeryrelay/box_yield/scoring.py` | `tests/test_box_yield.py` |
 | M6 | donation_account | 批内守恒、基线对比与结果复核 | `src/bakeryrelay/donation_account/metrics.py` | `tests/test_donation_account.py` |
+| M7 | dispatch_quota | 批单核验名额、背包权衡与重试幂等 | `src/bakeryrelay/dispatch_quota/allocation.py` | `tests/test_dispatch_quota.py` |
 
 ## 风险与验证
 
@@ -24,3 +25,7 @@
 | TRAP-50 | 把关键词与业务原始得分直接相加 | `src/bakeryrelay/catchment_recall/matching.py` | `tests/test_catchment_recall.py::test_rank_fusion_is_scale_invariant` |
 | TRAP-43 | 无正例单据评估除零 | `src/bakeryrelay/donation_account/metrics.py` | `tests/test_donation_account.py::test_empty_truth_kept_as_separate_slice` |
 | TRAP-53 | 回放顺序改变单据得分 | `src/bakeryrelay/donation_account/metrics.py` | `tests/test_donation_account.py::test_batch_does_not_change_short_request` |
+| TRAP-61 | 名额全给高对口站点，错过能多收箱的站点 | `src/bakeryrelay/dispatch_quota/allocation.py` | `tests/test_dispatch_quota.py::test_knapsack_balances_relevance_against_box_yield` |
+| TRAP-62 | 同批单重试重复扣减已核站点名额 | `src/bakeryrelay/dispatch_quota/service.py` | `tests/test_dispatch_quota.py::test_retry_does_not_double_charge_verified_sites` |
+| TRAP-63 | 收货核验未过的站点混入派送结果 | `src/bakeryrelay/flow.py` | `tests/test_dispatch_quota.py::test_hard_rule_rejected_sites_never_reach_dispatch` |
+| TRAP-64 | 背包浮点价值比较导致结果不可复算 | `src/bakeryrelay/dispatch_quota/allocation.py` | `tests/test_dispatch_quota.py::test_knapsack_is_deterministic_and_order_invariant` |
